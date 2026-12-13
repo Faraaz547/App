@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 178" fill="none">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#e0ebff"/><stop offset="1" stop-color="#edf3ff" stop-opacity=".1"/></linearGradient>
+ <linearGradient id="page"><stop stop-color="#fff"/><stop offset=".75" stop-color="#f7faff"/><stop offset="1" stop-color="#cfdeff"/></linearGradient>
+ <pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".9" fill="#88abff"/></pattern>
+ <path id="star" d="M0-14Q1-1 12 0 1 1 0 14-1 1-12 0-1-1 0-14"/>
+</defs>
+<ellipse cx="180" cy="94" rx="116" ry="74" fill="url(#sky)"/>
+<path d="M76 76Q83 3 178 22L131 91zm144 1 71-18 13 65-64 7" fill="url(#dots)" opacity=".65"/>
+<g stroke-linecap="round" stroke-linejoin="round">
+<path d="M99 131C-76 130 141 30 267 44S274 131 202 147" stroke="#809fff" stroke-width="1.6" stroke-dasharray="4 6"/>
+<ellipse cx="180" cy="157" rx="109" ry="7" fill="#89aaff" opacity=".21"/>
+<g stroke="#244ec9" stroke-width="2.4">
+<path d="m99 84-20 56q-1 6 6 6 58-4 82 8 13 12 26 0 31-12 84-8 6-1 4-7l-21-56q-42-9-80 16-34-22-81-15" fill="#426bff"/>
+<path d="m102 80-16 58q55-3 94 13 41-15 94-13l-16-58-78 15Z" fill="#bbd3ff"/>
+<path d="m106 75-14 57q51-4 88 17 43-19 88-17l-14-57-74 19Z" fill="#fff"/>
+<path d="M180 91q-27-30-70-23l-10 58q48-3 80 23Z" fill="url(#page)"/>
+<path d="M180 91q27-30 70-23l10 58q-48-3-80 23Z" fill="#fff"/>
+<path d="M181 94q15-17 40-21-22 8-33 59l-7 12Z" fill="#e2edff" stroke="none"/>
+<path d="M121 82q23-1 43 12m-45-2q24-1 44 12m-46-2q23-1 45 12m-46-2q14-1 27 4m57-22q18-13 38-12m-39 22q19-13 41-12m-41 22q20-13 43-12m-42 22q10-7 23-10" stroke="#92b2ff" stroke-width="3"/>
+</g>
+<g transform="translate(51 50) rotate(-14)">
+<rect y="4" width="53" height="43" rx="11" fill="#2346b8"/>
+<rect width="53" height="43" rx="11" fill="#426bff" stroke="#244ec9" stroke-width="2"/>
+<path d="m17 15-7 6 7 6m19-12 7 6-7 6M30 10l-7 22" stroke="white" stroke-width="3.3"/>
+</g>
+<g transform="translate(259 22) rotate(14)">
+<rect y="4" width="43" height="43" rx="12" fill="#aac7ff" stroke="#315cf6" stroke-width="2"/>
+<rect width="43" height="43" rx="12" fill="white" stroke="#315cf6" stroke-width="2.2"/>
+<path d="m11 22 7 7 14-16" stroke="#315cf6" stroke-width="5"/>
+</g>
+<path d="m165 53-9-15m24 10 2-23m12 28 10-14M53 99l-10 5m263-18 9-6" stroke="#426bff" stroke-width="3.4"/>
+<g fill="#ffce47" stroke="#e89c18" stroke-width="1.5"><use href="#star" x="121" y="27"/><use href="#star" x="298" y="112"/></g>
+<g fill="#426bff"><use href="#star" transform="translate(228 49) scale(.7)"/><use href="#star" transform="translate(60 135) scale(.68)"/><circle cx="84" cy="25" r="3"/><circle cx="315" cy="59" r="3"/></g>
+</g></svg>

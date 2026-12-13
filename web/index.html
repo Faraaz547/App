@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data: blob:; connect-src https://generativelanguage.googleapis.com https://api.groq.com; script-src 'self'; style-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>DualMind</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="api.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <button data-page="solve" class="brand">
+          <img src="mark.svg" alt="" />DualMind
+        </button>
+        <button id="keys" data-page="settings">
+          <i data-icon="key"></i>API keys<span id="status"></span>
+        </button>
+        <button id="theme" aria-label="Toggle dark mode"></button>
+      </div>
+    </header>
+    <main>
+      <section id="solve">
+        <div class="hero">
+          <img src="book.svg" alt="" />
+          <h1>What can I <em>solve?</em></h1>
+          <p>One question, two independent AI answers.</p>
+        </div>
+        <div id="workspace">
+          <div id="thread"></div>
+          <div class="panel composer">
+            <div class="modes">
+              <button data-mode="Auto"><i data-icon="magic"></i>Auto</button>
+              <button data-mode="MCQ"><i data-icon="list"></i>MCQ</button>
+              <button data-mode="Code"><i data-icon="code"></i>Code</button>
+            </div>
+            <select id="language" aria-label="Programming language" hidden>
+              <option>Auto language</option>
+              <option>Python</option>
+              <option>C++</option>
+              <option>Java</option>
+              <option>C</option>
+              <option>JavaScript</option>
+              <option>SQL</option>
+            </select>
+            <div id="pictures"></div>
+            <textarea
+              id="question"
+              aria-label="Question"
+              rows="3"
+              placeholder="Ask a question or paste a screenshot…"
+            ></textarea>
+            <div class="actions">
+              <button id="gallery" aria-label="Add images" title="Add images">
+                <i data-icon="image"></i>
+              </button>
+              <button
+                id="camera"
+                aria-label="Take a photo"
+                title="Take a photo"
+              >
+                <i data-icon="camera"></i>
+              </button>
+              <input type="file" id="files" hidden multiple accept="image/*" />
+              <input
+                type="file"
+                id="photo"
+                hidden
+                capture="environment"
+                accept="image/*"
+              />
+              <button class="primary" id="submit">
+                Solve <i data-icon="arrow"></i>
+              </button>
+            </div>
+          </div>
+          <div role="status" id="message"></div>
+          <div id="examples">
+            <h3>Try an example</h3>
+            <button data-example="MCQ">
+              <span class="badge purple"><i data-icon="list"></i></span
+              ><span>Which data structure uses FIFO?</span
+              ><i data-icon="diagonal"></i>
+            </button>
+            <button data-example="Code">
+              <span class="badge green"><i data-icon="code"></i></span
+              ><span>Find two numbers that sum to a target</span
+              ><i data-icon="diagonal"></i>
+            </button>
+          </div>
+        </div>
+      </section>
+      <section id="history" hidden>
+        <div class="heading">
+          <h2>History</h2>
+          <button id="clear">Clear all</button>
+        </div>
+        <p>Recent conversations on this device. Images are excluded.</p>
+        <div id="records"></div>
+      </section>
+      <section id="settings" hidden>
+        <h2>Settings</h2>
+        <p id="storageNote"></p>
+        <div id="providers"></div>
+        <div class="panel preferences">
+          <h3>Answer style</h3>
+          <select id="style" aria-label="Answer style">
+            <option>Accurate</option>
+            <option>Fast</option>
+            <option>Answer only</option>
+            <option>Learning</option>
+            <option>Deep</option>
+          </select>
+          <p id="styleNote"></p>
+          <label
+            ><input type="checkbox" id="remember" /> Save question and answer
+            history</label
+          >
+        </div>
+        <p>
+          Images go to Gemini. Extracted text, questions and recent conversation
+          context go to the providers you enable. A second review shares both
+          answers with the reviewing provider.
+        </p>
+        <p>
+          For free use, create keys on free-tier projects with billing disabled.
+          Provider limits and pricing apply, including for tests and reviews.
+          DualMind cannot check your billing plan.
+        </p>
+        <button class="primary" data-page="solve">
+          Back to Solve <i data-icon="arrow"></i>
+        </button>
+      </section>
+    </main>
+    <nav>
+      <div>
+        <button data-page="solve"><i data-icon="spark"></i>Solve</button>
+        <button data-page="history"><i data-icon="clock"></i>History</button>
+        <button data-page="settings"><i data-icon="gear"></i>Settings</button>
+      </div>
+    </nav>
+  </body>
+</html>
