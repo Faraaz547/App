@@ -139,10 +139,22 @@ for (const [id, info] of Object.entries(providers)) {
   name.value = model(id);
   name.spellcheck = false;
   name.autocapitalize = "none";
+  const picker = id === "gemini" ? el(box, "select") : null;
+  if (picker) {
+    picker.hidden = true;
+    picker.setAttribute("aria-label", "Gemini models");
+    picker.onchange = () => {
+      if (!picker.value) return;
+      name.value = picker.value;
+      note.className = "notice";
+      note.textContent = "Tap Save, then Test to check this model.";
+    };
+  }
   const actions = el(box, "div", "row");
   const note = el(box, "div", "notice");
   note.setAttribute("role", "status");
   function refresh() {
+    if (picker) picker.hidden = true;
     key.value = "";
     key.placeholder = enabled(id)
       ? "••••••••   Key saved"
@@ -155,13 +167,16 @@ for (const [id, info] of Object.entries(providers)) {
     "Save",
     () => {
       const val = key.value.trim(),
-        m = name.value.trim();
+        m = name.value.trim().replace(/^models\//, "");
+      if (/^(AQ[.]|AIza|gsk_|sk-)/.test(m) || (val && val === m))
+        throw Error("Paste your key in the API key field, not Model ID.");
       if (!m.match(id === "gemini" ? /^[\w.-]+$/ : /^[\w./-]+$/))
         throw Error("Enter a valid model ID.");
       if (val && !/^[!-~]+$/.test(val))
         throw Error("Check for spaces in the key.");
       if (!val && !enabled(id)) throw Error("Paste your key first.");
       if (val) saveKey(id, val);
+      name.value = m;
       localStorage.setItem(id + ".model", m);
       refresh();
       note.className = "notice good";
@@ -178,13 +193,56 @@ for (const [id, info] of Object.entries(providers)) {
       note.textContent = failure(e);
     }
   };
+  function lock(locked) {
+    for (const input of box.querySelectorAll("input, select, button"))
+      input.disabled = locked;
+  }
+  async function discover(prefix = "") {
+    lock(true);
+    picker.hidden = true;
+    note.className = "notice";
+    note.textContent = prefix + "Looking up Gemini models…";
+    try {
+      const ids = await geminiModels();
+      if (!ids.length) {
+        note.textContent =
+          prefix +
+          "Google listed no compatible Gemini chat models. Check project access in AI Studio.";
+        return;
+      }
+      picker.replaceChildren(new Option("Choose a Gemini model…", ""));
+      for (const item of ids) picker.add(new Option(item, item));
+      picker.hidden = false;
+      note.textContent =
+        prefix +
+        "Choose a Flash model above, then Save and Test. Listing a model doesn’t guarantee free quota.";
+    } catch (e) {
+      note.textContent =
+        prefix +
+        "Model lookup failed. " +
+        (e.status === 400
+          ? "Check your Gemini API key in AI Studio."
+          : failure(e));
+    } finally {
+      lock(false);
+    }
+  }
+  if (id === "gemini")
+    button(actions, "Find models", () => {
+      if (key.value || !enabled(id)) {
+        note.className = "notice";
+        note.textContent = "Save your Gemini key first.";
+        return;
+      }
+      return discover();
+    });
   const test = button(actions, "Test", async () => {
     note.className = "notice";
     if (key.value || name.value.trim() !== model(id) || !enabled(id)) {
       note.textContent = "Save the key and model before testing.";
       return;
     }
-    test.disabled = save.disabled = remove.disabled = true;
+    lock(true);
     note.textContent = "Testing access…";
     try {
       await generate(
@@ -195,9 +253,11 @@ for (const [id, info] of Object.entries(providers)) {
       note.className = "notice good";
       note.textContent = "Connected to " + model(id) + ".";
     } catch (e) {
-      note.textContent = failure(e);
+      if (id === "gemini" && e.status === 404) {
+        await discover(model(id) + " returned 404. ");
+      } else note.textContent = failure(e);
     } finally {
-      test.disabled = save.disabled = remove.disabled = false;
+      lock(false);
     }
   });
   const remove = button(

@@ -3,7 +3,7 @@ const native = window.DualMind;
 const providers = {
   gemini: {
     name: "Gemini",
-    model: "gemini-2.5-flash",
+    model: "gemini-flash-latest",
     url: "https://aistudio.google.com/apikey",
   },
   groq: {
@@ -45,11 +45,14 @@ function errorFor(code) {
       : "Connection failed. Check your network and try again.")
   );
 }
+function providerError(status) {
+  return Object.assign(Error(errorFor(status)), { status });
+}
 // Android keeps decrypted credentials inside the native transport.
 window.onProviderEvent = (id, status, line) => {
   const task = pending.get(id);
   if (!task) return;
-  if (status !== 200) task.reject(Error(errorFor(status)));
+  if (status !== 200) task.reject(providerError(status));
   else if (line === null) task.resolve();
   else {
     try {
@@ -62,7 +65,7 @@ window.onProviderEvent = (id, status, line) => {
   }
   pending.delete(id);
 };
-async function transport(id, name, body, line, signal) {
+async function transport(id, name, body, line, signal, catalog = false) {
   if (signal.aborted) throw Error("Stopped");
   if (native) {
     return new Promise((resolve, reject) => {
@@ -77,26 +80,29 @@ async function transport(id, name, body, line, signal) {
         },
         { once: true },
       );
-      native.request(n, id, name, body);
+      native.request(n, id, name, body, catalog);
     });
   }
   const gem = id === "gemini";
-  const url = gem
-    ? "https://generativelanguage.googleapis.com/v1beta/models/" +
-      name +
-      ":streamGenerateContent?alt=sse"
-    : "https://api.groq.com/openai/v1/chat/completions";
+  const url = catalog
+    ? "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000"
+    : gem
+      ? "https://generativelanguage.googleapis.com/v1beta/models/" +
+        name +
+        ":streamGenerateContent?alt=sse"
+      : "https://api.groq.com/openai/v1/chat/completions";
   const auth = gem
     ? { "x-goog-api-key": memory[id] }
     : { Authorization: "Bearer " + memory[id] };
   const res = await fetch(url, {
-    method: "POST",
+    method: catalog ? "GET" : "POST",
     headers: { ...auth, "Content-Type": "application/json" },
-    body,
+    body: catalog ? undefined : body,
     signal,
     redirect: "error",
   });
-  if (!res.ok) throw Error(errorFor(res.status));
+  if (!res.ok) throw providerError(res.status);
+  if (catalog) return line(await res.text());
   const reader = res.body.getReader(),
     decoder = new TextDecoder();
   let rest = "";
@@ -110,6 +116,32 @@ async function transport(id, name, body, line, signal) {
       break;
     }
   }
+}
+async function geminiModels() {
+  let result;
+  await transport(
+    "gemini",
+    "",
+    "",
+    (raw) => {
+      result = JSON.parse(raw);
+    },
+    new AbortController().signal,
+    true,
+  );
+  return (result?.models || [])
+    .filter((m) => m.supportedGenerationMethods?.includes("generateContent"))
+    .map((m) => m.name.replace(/^models\//, ""))
+    .filter(
+      (name) =>
+        /^gemini-[a-z0-9_.-]+$/i.test(name) &&
+        !/(image|audio|tts|robotics|computer-use|live|embedding)/i.test(name),
+    )
+    .sort(
+      (a, b) =>
+        Number(b.includes("flash")) - Number(a.includes("flash")) ||
+        a.localeCompare(b),
+    );
 }
 async function generate(id, prompt, signal, update = () => {}, images = []) {
   const name = model(id),

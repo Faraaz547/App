@@ -194,32 +194,42 @@ public class MainActivity extends Activity {
             HttpsURLConnection c=requests.remove(n);
             if(c!=null) workers.execute(c::disconnect);
         }
-        @JavascriptInterface public void request(int n,String id,String model,String json) {
+        @JavascriptInterface public void request(int n,String id,String model,String json,boolean catalog) {
             boolean gem=id.equals("gemini");
-            if ((!gem&&!id.equals("groq")) || (gem&&!model.matches("[a-zA-Z0-9_.-]+"))) {
+            if ((catalog && !gem) || (!gem && !id.equals("groq")) || (gem && !catalog && !model.matches("[a-zA-Z0-9_.-]+"))) {
                 event(n,400,null);return;
             }
             workers.execute(()->{
                 HttpsURLConnection c=null;
                 try {
-                    String url=gem?"https://generativelanguage.googleapis.com/v1beta/models/"+model+":streamGenerateContent?alt=sse"
+                    String url=catalog?"https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000"
+                        :gem?"https://generativelanguage.googleapis.com/v1beta/models/"+model+":streamGenerateContent?alt=sse"
                         :"https://api.groq.com/openai/v1/chat/completions";
                     c=(HttpsURLConnection)new URL(url).openConnection();
                     requests.put(n,c);
                     c.setInstanceFollowRedirects(false);
                     c.setConnectTimeout(15000);c.setReadTimeout(100000);
-                    c.setRequestMethod("POST");c.setDoOutput(true);
+                    c.setRequestMethod(catalog ? "GET" : "POST");
                     c.setRequestProperty("Content-Type","application/json");
                     c.setRequestProperty(gem?"x-goog-api-key":"Authorization",(gem?"":"Bearer ")+credential(id));
-                    byte[] payload=json.getBytes(UTF_8);
-                    c.setFixedLengthStreamingMode(payload.length);
-                    try(OutputStream out=c.getOutputStream()){out.write(payload);}
+                    if (!catalog) {
+                        c.setDoOutput(true);
+                        byte[] payload=json.getBytes(UTF_8);
+                        c.setFixedLengthStreamingMode(payload.length);
+                        try(OutputStream out=c.getOutputStream()){out.write(payload);}
+                    }
                     int status=c.getResponseCode();
                     if(status==200) {
                         try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),UTF_8))) {
                             String line;
-                            while((line=r.readLine())!=null && requests.containsKey(n))
-                                if(line.startsWith("data:")) event(n,200,line);
+                            if (catalog) {
+                                StringBuilder response=new StringBuilder();
+                                while((line=r.readLine())!=null) response.append(line);
+                                event(n,200,response.toString());
+                            } else {
+                                while((line=r.readLine())!=null && requests.containsKey(n))
+                                    if(line.startsWith("data:")) event(n,200,line);
+                            }
                         }
                     }
                     event(n,status,null);

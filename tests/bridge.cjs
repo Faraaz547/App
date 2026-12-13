@@ -29,7 +29,28 @@ const path = require("node:path");
         store: (id, key) => (key ? saved.add(id) : saved.delete(id)),
         copy: (value) => (window.copied = value),
         cancel: (n) => window.calls.push("cancel"),
-        request: (n, id, model, payload) => {
+        request: (n, id, model, payload, catalog) => {
+          if (catalog) {
+            const models = [
+              "gemini-test-flash",
+              "gemini-image",
+              "gemini-audio",
+            ].map((name) => ({
+              name: "models/" + name,
+              supportedGenerationMethods: ["generateContent"],
+            }));
+            models.push({
+              name: "models/gemini-unsupported",
+              supportedGenerationMethods: ["embedContent"],
+            });
+            window.onProviderEvent(n, 200, JSON.stringify({ models }));
+            window.onProviderEvent(n, 200, null);
+            return;
+          }
+          if (model === "gemini-old") {
+            window.onProviderEvent(n, 404, null);
+            return;
+          }
           window.calls.push([id, model, payload]);
           if (payload.includes("wait forever")) return;
           for (const [i, text] of [
@@ -68,6 +89,24 @@ const path = require("node:path");
       await b.locator("input[type=password]").fill("bogus-key");
       await b.getByText("Save", { exact: true }).click();
     }
+    const gemini = page.locator("#providers .panel").first();
+    const model = gemini.getByLabel("Model ID");
+    const save = gemini.getByText("Save", { exact: true });
+    const test = gemini.getByText("Test", { exact: true });
+    await model.fill("gemini-old");
+    await save.click();
+    await test.click();
+    await gemini.getByText(/returned 404/).waitFor();
+    assert.equal(await gemini.locator("option").count(), 2);
+    assert.equal(await model.inputValue(), "gemini-old");
+    await gemini.locator("select").selectOption("gemini-test-flash");
+    await save.click();
+    await test.click();
+    await gemini.getByText("Connected to gemini-test-flash.").waitFor();
+    assert.equal(
+      await page.evaluate(() => window.calls.pop()[1]),
+      "gemini-test-flash",
+    );
     await page.click("nav [data-page=solve]");
     await page.fill("#question", "MCQ test");
     await page.click("#submit");

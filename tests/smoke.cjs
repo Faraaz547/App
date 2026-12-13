@@ -29,6 +29,23 @@ const path = require("node:path");
       async (route) => {
         const req = route.request(),
           gem = req.url().includes("googleapis");
+        if (req.method() === "GET") {
+          assert.equal(
+            req.url(),
+            "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000",
+          );
+          assert.equal(req.headers()["x-goog-api-key"], "dummy-test-0");
+          return route.fulfill({
+            json: {
+              models: [
+                {
+                  name: "models/gemini-test",
+                  supportedGenerationMethods: ["generateContent"],
+                },
+              ],
+            },
+          });
+        }
         const body = req.postDataJSON();
         const prompt = gem
           ? body.contents[0].parts[0].text
@@ -84,6 +101,16 @@ const path = require("node:path");
       await box.getByText("Test", { exact: true }).click();
       await box.getByText(/Connected to/).waitFor();
     }
+    await page.getByText("Find models").click();
+    await page.getByLabel("Gemini models").waitFor();
+    assert.equal(
+      await page
+        .getByLabel("Gemini models")
+        .locator("option")
+        .last()
+        .innerText(),
+      "gemini-test",
+    );
     assert.equal(requests[0].auth, "dummy-test-0");
     assert.equal(requests[1].auth, "Bearer dummy-test-1");
     await $("nav [data-page=solve]").click();
